@@ -1,0 +1,14 @@
+[
+  {
+    "rule": "button-name",
+    "impact": "critical"
+  },
+  {
+    "rule": "color-contrast",
+    "impact": "serious"
+  },
+  {
+    "rule": "link-name",
+    "impact": "serious"
+  }
+]
