@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import * as allure from 'allure-js-commons';
 import {
   CartPage,
   CheckoutPage,
@@ -32,7 +33,34 @@ type Pages = {
   contactPage: ContactPage;
 };
 
-type TestFixtures = Pages & {
+/**
+ * Business labels for the Allure report ("Behaviors" view): Epic > Feature > Story.
+ * They are derived from the folder structure, so every new test file is labelled automatically.
+ */
+const FEATURES: Record<string, { epic: string; feature: string }> = {
+  'e2e/auth': { epic: 'Web shop (UI)', feature: 'Authentication' },
+  'e2e/products': { epic: 'Web shop (UI)', feature: 'Product catalogue' },
+  'e2e/cart': { epic: 'Web shop (UI)', feature: 'Shopping cart' },
+  'e2e/checkout': { epic: 'Web shop (UI)', feature: 'Checkout' },
+  'e2e/contact': { epic: 'Web shop (UI)', feature: 'Contact & newsletter' },
+  'api/products': { epic: 'REST API', feature: 'Products & brands' },
+  'api/users': { epic: 'REST API', feature: 'User accounts' },
+  visual: { epic: 'Quality checks', feature: 'Visual regression' },
+  a11y: { epic: 'Quality checks', feature: 'Accessibility' },
+};
+
+function labelsFor(file: string): { epic: string; feature: string } {
+  const path = file.replace(/\\/g, '/');
+  const key = Object.keys(FEATURES).find((k) => path.includes(`/tests/${k}`));
+  return key ? FEATURES[key] : { epic: 'Other', feature: 'Other' };
+}
+
+type AutoFixtures = {
+  /** Runs automatically for every test: adds the business labels to the report. */
+  allureLabels: void;
+};
+
+type TestFixtures = Pages & AutoFixtures & {
   api: AutomationExerciseApi;
   /** A unique user created through the API before the test and deleted after it. */
   registeredUser: User;
@@ -41,6 +69,19 @@ type TestFixtures = Pages & {
 };
 
 export const test = base.extend<TestFixtures>({
+  allureLabels: [
+    async ({}, use, testInfo) => {
+      const { epic, feature } = labelsFor(testInfo.file);
+      await allure.epic(epic);
+      await allure.feature(feature);
+      // Story = the describe block title, e.g. "Login & logout".
+      const story = testInfo.titlePath.length > 2 ? testInfo.titlePath[1] : feature;
+      await allure.story(story);
+      await use();
+    },
+    { auto: true },
+  ],
+
   context: async ({ context }, use) => {
     await context.route(BLOCKED_HOSTS, (route) => route.abort());
     await use(context);
