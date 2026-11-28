@@ -1,0 +1,33 @@
+name: Update baselines
+
+# Run manually from the Actions tab when the UI changes on purpose.
+# Regenerates the visual (screenshots) and accessibility baselines on Linux,
+# the same environment as CI, and commits them to the repository.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=visual --project=a11y --update-snapshots
+      - name: Commit new baselines
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/visual tests/a11y
+          if git diff --cached --quiet; then
+            echo "Baselines unchanged."
+          else
+            git commit -m "test: update visual and accessibility baselines"
+            git push
+          fi
