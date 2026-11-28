@@ -21,13 +21,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
       - run: npm run typecheck
       - run: npx playwright test --project=api
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: allure-results-api, path: allure-results, retention-days: 14 }
+        with:
+          name: allure-results-api
+          path: allure-results
+          retention-days: 14
 
   e2e:
     name: E2E (${{ matrix.browser }})
@@ -41,16 +46,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: playwright-report-${{ matrix.browser }}, path: playwright-report, retention-days: 14 }
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: allure-results-${{ matrix.browser }}, path: allure-results, retention-days: 14 }
+        with:
+          name: allure-results-${{ matrix.browser }}
+          path: allure-results
+          retention-days: 14
 
   visual-a11y:
     name: Visual & accessibility
@@ -60,7 +73,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Check that baselines exist
@@ -76,10 +91,18 @@ jobs:
         run: npx playwright test --project=visual --project=a11y
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: playwright-report-visual-a11y, path: playwright-report, retention-days: 14, if-no-files-found: ignore }
+        with:
+          name: playwright-report-visual-a11y
+          path: playwright-report
+          retention-days: 14
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: allure-results-visual-a11y, path: allure-results, retention-days: 14, if-no-files-found: ignore }
+        with:
+          name: allure-results-visual-a11y
+          path: allure-results
+          retention-days: 14
+          if-no-files-found: ignore
 
   allure-report:
     name: Publish Allure report
@@ -95,15 +118,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with:
+          distribution: temurin
+          java-version: 21
       - run: npm ci
       - uses: actions/download-artifact@v4
-        with: { pattern: allure-results-*, path: allure-results, merge-multiple: true }
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
       - run: npm run allure:generate
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
-        with: { path: allure-report }
+        with:
+          path: allure-report
       - id: deployment
         uses: actions/deploy-pages@v4
