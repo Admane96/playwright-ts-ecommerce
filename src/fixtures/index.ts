@@ -11,7 +11,7 @@ import {
   ProductsPage,
   SignupPage,
 } from '../pages';
-import { AutomationExerciseApi } from '../api/AutomationExerciseApi';
+import { AutomationExerciseApi, EnvironmentUnavailableError } from '../api/AutomationExerciseApi';
 import { buildUser, type User } from '../data/user.factory';
 
 /**
@@ -58,6 +58,13 @@ function labelsFor(file: string): { epic: string; feature: string } {
 type AutoFixtures = {
   /** Runs automatically for every test: adds the business labels to the report. */
   allureLabels: void;
+  /** Runs automatically for every test: skips it with a clear reason if the environment is blocked. */
+  environmentGuard: void;
+};
+
+type WorkerFixtures = {
+  /** Checked once per worker: is the site reachable from this CI machine? */
+  environmentStatus: { available: boolean; reason: string };
 };
 
 type TestFixtures = Pages & AutoFixtures & {
@@ -68,7 +75,7 @@ type TestFixtures = Pages & AutoFixtures & {
   loggedInUser: User;
 };
 
-export const test = base.extend<TestFixtures>({
+export const test = base.extend<TestFixtures, WorkerFixtures>({
   allureLabels: [
     async ({}, use, testInfo) => {
       const { epic, feature } = labelsFor(testInfo.file);
@@ -87,6 +94,39 @@ export const test = base.extend<TestFixtures>({
     await use(context);
   },
 
+  /**
+   * Environment health check, done once per worker before any test.
+   * The public demo site sometimes blocks the IP address of a CI machine with a bot-protection page.
+   * In that case every test of this worker is SKIPPED with the reason written in the report,
+   * instead of being reported as a product defect. A real API error still fails the tests normally.
+   */
+  environmentStatus: [
+    async ({ playwright }, use, workerInfo) => {
+      const baseURL = workerInfo.project.use.baseURL ?? 'https://automationexercise.com';
+      const context = await playwright.request.newContext({ baseURL });
+      let status = { available: true, reason: '' };
+      try {
+        await new AutomationExerciseApi(context).getProducts();
+      } catch (error) {
+        if (error instanceof EnvironmentUnavailableError) {
+          status = { available: false, reason: error.message };
+        }
+      } finally {
+        await context.dispose();
+      }
+      await use(status);
+    },
+    { scope: 'worker' },
+  ],
+
+  environmentGuard: [
+    async ({ environmentStatus }, use, testInfo) => {
+      testInfo.skip(!environmentStatus.available, environmentStatus.reason);
+      await use();
+    },
+    { auto: true },
+  ],
+
   homePage: async ({ page }, use) => use(new HomePage(page)),
   loginPage: async ({ page }, use) => use(new LoginPage(page)),
   signupPage: async ({ page }, use) => use(new SignupPage(page)),
@@ -99,15 +139,25 @@ export const test = base.extend<TestFixtures>({
 
   api: async ({ request }, use) => use(new AutomationExerciseApi(request)),
 
-  registeredUser: async ({ api }, use) => {
+  registeredUser: async ({ api }, use, testInfo) => {
     const user = buildUser();
-    const created = await api.createAccount(user);
-    expect(created.responseCode, `Test data setup failed: ${created.body.message}`).toBe(201);
+    try {
+      const created = await api.createAccount(user);
+      expect(created.responseCode, `Test data setup failed: ${created.body.message}`).toBe(201);
+    } catch (error) {
+      // The environment got blocked during the run: skip with the reason, do not report a defect.
+      if (error instanceof EnvironmentUnavailableError) testInfo.skip(true, error.message);
+      throw error;
+    }
 
     await use(user);
 
     // Teardown runs even if the test fails: no leftover accounts on the shared environment.
-    await api.deleteAccount(user.email, user.password);
+    try {
+      await api.deleteAccount(user.email, user.password);
+    } catch (error) {
+      if (!(error instanceof EnvironmentUnavailableError)) throw error;
+    }
   },
 
   loggedInUser: async ({ registeredUser, loginPage }, use) => {
