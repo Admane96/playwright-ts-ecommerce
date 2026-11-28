@@ -26,7 +26,7 @@ End-to-end, API, visual and accessibility test automation for the demo e-commerc
 | **Cross-browser** | Chromium, Firefox, WebKit |
 | **Flakiness control** | Ads blocked at network level, web-first assertions, no fixed waits, CI retries reported as flaky |
 | **CI/CD** | [GitHub Actions](.github/workflows/playwright.yml) – API → 3 browsers in parallel → visual & a11y → Allure report on GitHub Pages |
-| **Test documentation** | [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) – scope, strategy, 35 test cases with IDs, risks |
+| **Test documentation** | [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) – scope, strategy, 35 test cases with IDs, risks · [`docs/TEST_CASES_EXPLAINED.md`](docs/TEST_CASES_EXPLAINED.md) – every test explained, problems met and solutions |
 
 ## Test coverage
 
