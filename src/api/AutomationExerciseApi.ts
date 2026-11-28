@@ -9,6 +9,17 @@ import { type User } from '../data/user.factory';
  * The client hides that quirk so tests can assert on clean objects.
  */
 
+/**
+ * Thrown when the test environment itself is unavailable (bot protection, rate limiting):
+ * this is NOT a product defect, and tests react by being skipped with an explicit reason.
+ */
+export class EnvironmentUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'EnvironmentUnavailableError';
+  }
+}
+
 export interface ApiResult<T = Record<string, unknown>> {
   httpStatus: number;
   responseCode: number;
@@ -47,12 +58,13 @@ export class AutomationExerciseApi {
       }
     }
     const looksLikeChallenge = lastText.trimStart().startsWith('<');
-    throw new Error(
-      looksLikeChallenge
-        ? `ENVIRONMENT: the site returned an HTML page instead of JSON after ${attempts} attempts (HTTP ${lastStatus}). ` +
-            'This is usually bot protection or rate limiting on the test environment, not an API defect.'
-        : `Response is not valid JSON (HTTP ${lastStatus}): ${lastText.slice(0, 200)}`,
-    );
+    if (looksLikeChallenge) {
+      throw new EnvironmentUnavailableError(
+        `ENVIRONMENT: the site returned an HTML page instead of JSON after ${attempts} attempts (HTTP ${lastStatus}). ` +
+          'This is usually bot protection or rate limiting on the test environment, not an API defect.',
+      );
+    }
+    throw new Error(`Response is not valid JSON (HTTP ${lastStatus}): ${lastText.slice(0, 200)}`);
   }
 
   async getProducts() {
