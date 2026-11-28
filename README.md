@@ -5,8 +5,8 @@
 End-to-end, API, visual and accessibility test automation for the demo e-commerce site
 [automationexercise.com](https://automationexercise.com), built with **Playwright** and **TypeScript**.
 
-> Portfolio project by **Asma Admane** – QA / Test Automation.
-> Live test report (Allure): `https://<your-github-username>.github.io/playwright-ts-ecommerce/`
+> Portfolio project by **Amine Admane** – QA / Test Automation.
+> Live test report (Allure): [amineadmane.fr/playwright-ts-ecommerce](http://amineadmane.fr/playwright-ts-ecommerce/)
 
 ---
 
