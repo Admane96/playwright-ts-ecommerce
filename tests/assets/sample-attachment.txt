@@ -1,0 +1,1 @@
+Sample attachment uploaded by the Playwright contact form test (TC-016).
