@@ -274,8 +274,10 @@ Accessibility Act) and affects real users. Finding and documenting these issues 
 
 ## 6. Problems met and how they were solved
 
-**Ads and pop-ups covering buttons.** Third-party ads randomly covered elements and made tests flaky.
-*Solution:* ad and consent domains are blocked at network level in the fixture, for every test.
+**Ads and pop-ups covering buttons.** This demo site is known for third-party ads and consent pop-ups
+that randomly cover elements, a classic cause of flaky UI tests.
+*Prevention:* ad and consent domains are blocked at network level in a shared fixture, for every test,
+from the start of the project.
 
 **Bot protection on the shared environment.** After several runs in a short time, the site started
 answering API calls with an HTML challenge page instead of JSON, and all API tests failed.
@@ -291,6 +293,9 @@ with a bot-protection page, every test of that worker is **skipped** with the re
 instead of being counted as a product defect. A real API error (valid response, wrong data) still fails
 the tests normally. The report stays honest: a red test means a product problem, a skipped test with an
 `ENVIRONMENT:` reason means the environment was not available.
+*Trade-off:* if the site were down for every user, tests would be skipped rather than failed. To keep this
+visible, skipped tests appear in yellow with their reason in the report, and the daily scheduled run would
+show a whole day of skipped tests, which is itself an alert to investigate.
 
 **Unstable first screenshots.** The first visual baseline generation timed out because the components
 were not fully rendered. *Solution:* wait for the component to be visible and for web fonts to load
